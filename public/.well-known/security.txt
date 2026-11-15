@@ -1,0 +1,5 @@
+# 資安問題通報 / Security vulnerability reporting (RFC 9116)
+Contact: mailto:kencareful@gmail.com
+Expires: 2027-11-14T00:00:00.000Z
+Preferred-Languages: zh-TW, en
+Canonical: https://kencode16.github.io/.well-known/security.txt

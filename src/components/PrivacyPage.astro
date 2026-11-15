@@ -1,0 +1,131 @@
+---
+// 隱私聲明頁（中英文共用）。內容有變動時，記得一併更新 updated 日期。
+import Base from '../layouts/Base.astro';
+import { profile } from '../data/profile';
+import { localize, otherLang, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = ui[lang];
+const updated = '2026-11-15';
+const githubPrivacy = 'https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement';
+const { email, github } = profile.contact;
+// 聯絡方式優先用 email，沒有 email 時才用 GitHub
+const contactLink = email
+  ? { label: email, href: `mailto:${email}` }
+  : github
+    ? { label: 'GitHub', href: github }
+    : undefined;
+
+const copy = {
+  zh: {
+    description: '本網站如何處理訪客資料：不使用 Cookie、不追蹤、不蒐集個人資料。',
+    updatedLabel: '最後更新',
+    sections: [
+      {
+        heading: '本網站蒐集哪些資料',
+        items: [
+          '本網站是純靜態網頁，沒有表單、沒有登入功能，也不會主動蒐集你的個人資料。',
+          '本網站不使用 Cookie，也沒有放任何分析或追蹤工具，不載入第三方網站的資源。',
+        ],
+      },
+      {
+        heading: '託管服務（GitHub Pages）',
+        items: [
+          '本網站託管於 GitHub Pages。你瀏覽網站時，GitHub 會為了維護服務安全而記錄連線資訊（例如 IP 位址）。這些紀錄由 GitHub 依其隱私聲明處理，本人無法取得。',
+        ],
+        link: { label: 'GitHub 隱私聲明', href: githubPrivacy },
+      },
+      {
+        heading: '瀏覽器本機儲存',
+        items: [
+          '本網站 /rustland/ 的小遊戲會用瀏覽器的 localStorage 儲存遊戲進度，並用 Service Worker 快取遊戲檔案以便離線遊玩。這些資料只留在你的裝置上，不會傳送出去；清除瀏覽器的網站資料即可刪除。',
+        ],
+      },
+      {
+        heading: '本人公開的資料',
+        items: ['網站上的姓名、照片、證照與證書編號，是本人為求職目的自願公開，方便查證。'],
+      },
+      {
+        heading: '聯絡方式與資安問題通報',
+        items: [
+          '對本聲明有疑問，或發現本網站有資安問題，歡迎來信聯絡。資安問題的通報方式也列在本網站的 /.well-known/security.txt。',
+        ],
+        link: contactLink,
+      },
+    ],
+  },
+  en: {
+    description: 'How this site handles visitor data: no cookies, no tracking, no personal data collected.',
+    updatedLabel: 'Last updated',
+    sections: [
+      {
+        heading: 'What this site collects',
+        items: [
+          'This is a static site. It has no forms and no sign-in, and it does not collect your personal data.',
+          'It uses no cookies and no analytics or tracking tools, and it loads nothing from third-party sites.',
+        ],
+      },
+      {
+        heading: 'Hosting (GitHub Pages)',
+        items: [
+          'This site is hosted on GitHub Pages. When you visit, GitHub logs connection details such as your IP address for security purposes. GitHub handles those logs under its own privacy statement; I have no access to them.',
+        ],
+        link: { label: 'GitHub Privacy Statement', href: githubPrivacy },
+      },
+      {
+        heading: 'Storage in your browser',
+        items: [
+          'The small game under /rustland/ saves your progress in your browser’s localStorage and uses a service worker to cache game files for offline play. That data stays on your device and is never sent anywhere. Clearing this site’s data in your browser deletes it.',
+        ],
+      },
+      {
+        heading: 'Details I publish about myself',
+        items: [
+          'My name, photo, certifications and certificate numbers are published by me, for job applications, so they can be verified.',
+        ],
+      },
+      {
+        heading: 'Contact and security reports',
+        items: [
+          'If you have questions about this notice, or you find a security issue on this site, please email me. How to report security issues is also listed in /.well-known/security.txt.',
+        ],
+        link: contactLink,
+      },
+    ],
+  },
+}[lang];
+---
+
+<Base lang={lang} altPath={localize(otherLang(lang), '/privacy/')} title={t.privacy} description={copy.description}>
+  <article class="note">
+    <header class="note-header">
+      <h1>{t.privacy}</h1>
+      <p class="meta">
+        {copy.updatedLabel}{t.colon}<time datetime={updated}>{updated}</time>
+      </p>
+    </header>
+    <div class="prose">
+      {
+        copy.sections.map((section) => (
+          <section>
+            <h2>{section.heading}</h2>
+            {section.items.map((item) => (
+              <p>{item}</p>
+            ))}
+            {section.link && (
+              <p>
+                <a href={section.link.href} target="_blank" rel="noopener">
+                  {section.link.label} ↗
+                </a>
+              </p>
+            )}
+          </section>
+        ))
+      }
+    </div>
+  </article>
+</Base>

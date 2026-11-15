@@ -2,7 +2,7 @@
 title: Cisco Switch Inventory Commands
 description: Commands, steps and caveats for inventorying Cisco switches and rebuilding the network topology when taking over an existing network.
 date: 2026-10-07
-updated: 2026-10-16
+updated: 2026-11-15
 tags: [Cisco, Networking, Asset inventory]
 controls: [A.5.9, A.8.9, A.8.20, A.8.22]
 ---
@@ -66,7 +66,7 @@ controls: [A.5.9, A.8.9, A.8.20, A.8.22]
 ## 7. Steps to rebuild the topology
 
 1. Run `ipconfig` on your own PC. The default gateway is usually the core switch (or the firewall).
-2. SSH (or Telnet) into the core switch and run `terminal length 0`.
+2. SSH into the core switch and run `terminal length 0`. Telnet sends credentials in clear text and should not be used; if an old device cannot do SSH, use Telnet only with approval and put the device on a replacement or remediation plan.
 3. Run `show cdp neighbors detail`, `show version`, `show inventory`, `show ip interface brief`, `show interfaces status`, `show vlan brief` and `show running-config`, and save the output.
 4. Take the next switch's management IP from the CDP output, log in and repeat step 3 until no new devices appear.
 5. For ports with many MACs but no CDP neighbor, trace them with `show mac address-table interface` and confirm on site.
@@ -88,7 +88,7 @@ controls: [A.5.9, A.8.9, A.8.20, A.8.22]
 
 To find a PC connected to the switch: look up its MAC with `show mac address-table`, then match it to an IP with `show ip arp` on the core switch.
 
-## 10. A Python inventory tool and antivirus
+## 10. A Python inventory tool and endpoint protection
 
 **What it does**: automates the manual inventory by logging in to each switch, running `show` commands and organizing the results. It only runs `show` commands and never changes configuration.
 
@@ -97,51 +97,40 @@ To find a PC connected to the switch: look up its MAC with `show mac address-tab
 3. Take the next device's management IP from the CDP output and continue until no new devices appear.
 4. Produce an Excel device list, a port connection map, a topology diagram (opens in a browser) and a running-config backup for every device.
 
-**False-positive risk with antivirus** (Symantec Endpoint Protection as an example):
+**False-positive risk with endpoint protection**:
 
 | How it runs | Chance of being blocked | Why |
 | --- | --- | --- |
 | Running the `.py` source directly | Low | The process is the officially signed python.exe; the script is plain text |
-| Packaged as an `.exe` (PyInstaller) | Higher | No code signature and few users, so reputation scoring often flags it as WS.Reputation.1, and behavioral detection (SONAR) may also block it |
+| Packaged as an `.exe` (PyInstaller) | Higher | No code signature and few users, so its reputation score is low, and behavioral detection may also block it |
 
-**Network behavior**: the tool only connects to devices found through CDP and never sweeps whole subnets, so it is unlikely to trigger IPS scan detection.
+**Network behavior**: the tool only connects to devices found through CDP and never sweeps whole subnets. Still tell the network and security teams before running it, so intrusion detection does not mistake it for an attack.
 
-**Reducing the risk**:
+**Before you use it**:
 
 - Run the `.py` file; do not package it as an exe.
-- If you have an antivirus management console, add the tool's folder or file hash to an exception policy.
-- Test on your own PC first and confirm it is not blocked before using it for real.
-- On a PC without internet access, `pip install netmiko` fails; download offline installers on a connected machine first.
+- Notify the security contact first and go through the exception process. If an exclusion is needed, exclude only the file hash (it stops matching if the file changes), never a whole folder, and keep a record.
+- Try it in a test environment first and confirm it works before using it for real.
+- In an offline environment, `pip install netmiko` fails; download offline installers on a connected machine, scan them for malware, then bring them in.
 - Check the organization's software installation policy before installing Python, and go through the request process if needed so there is an audit trail.
 - To avoid installing anything: enable session logging in PuTTY or Tera Term, run the commands by hand and tidy up the log afterwards.
 
-## 11. Where is the console port on a Cisco 2950?
+## 11. Connecting to a switch over the console
 
-**Q: The network ports on a Cisco 2950 are on the front. Is the console port on the back?**
+When a switch has no management IP yet, or you have lost the credentials and need password recovery, you connect directly with a console cable.
 
-A: Yes. The Catalyst 2950 has its network ports on the front panel and the console port on the back, next to the power socket: an RJ-45 port labeled "CONSOLE".
+- **Where the console port is**: depending on the model it is on the front or the back, an RJ-45 port labeled "CONSOLE". Some newer models also have a USB console port.
+- **Don't use the wrong port**: some models have a VGA-like multi-pin connector on the back. That is the RPS (redundant power supply) connector for backup power units. It has nothing to do with logging in, so do not plug a console cable into it.
+- **Cable and chain**: you need a Cisco console cable (the flat light-blue "rollover" cable); a normal network cable will not work. The other end is a DB9 serial connector, so a PC without a serial port also needs a USB-to-RS-232 adapter: PC USB → USB-to-DB9 adapter → console cable (DB9 end) → RJ-45 end into the CONSOLE port.
+- **Driver**: in Device Manager → "Ports (COM & LPT)", find the COM number. If it is missing or shows a warning icon, install the adapter driver (common chips: PL2303, FTDI).
+- **Software and settings**: PuTTY or Tera Term with connection type Serial and the COM port; 9600 baud, 8 data bits, no parity, 1 stop bit, no flow control (9600 8N1). If the screen stays black, press Enter a few times.
+- **Old models**: if a model is end-of-life with no more support or security updates, put it on the replacement plan or the risk acceptance list during inventory or audit.
 
-Things to know when connecting to the console:
+## 12. Scenario: why not connect another unit's switch straight to the core?
 
-- **Cable**: you need a Cisco console cable (the flat light-blue "rollover" cable); a normal network cable will not work. The other end is a DB9 serial connector, so a PC without a serial port also needs a USB-to-RS-232 adapter.
-- **Software**: PuTTY or Tera Term with connection type Serial. Find the COM port number in Device Manager.
-- **Settings**: 9600 baud, 8 data bits, no parity, 1 stop bit, no flow control (9600 8N1).
-- **Note**: the 2950 is end-of-life. Cisco no longer provides support or security updates, so flag it for replacement during inventory or audit.
+**Scenario (illustrative)**: a generalized example, common where a network connects to one run by another organization. An upstream switch managed by the other unit connects first to our own demarcation switch (layer 2), which then connects to our core switch (layer 3). Segments are separated by VLAN, one VLAN per subnet.
 
-## 12. The VGA-like port on the back of a 2950 is the RPS connector
-
-The back of a 2950 has three connectors: power, the RPS connector and the RJ-45 console port. The one that looks like VGA is the RPS (redundant power supply) connector for Cisco's backup power units. It has nothing to do with logging in, so do not plug a console cable into it.
-
-The console port is the RJ-45 port next to it labeled "CONSOLE". The chain is: PC USB → USB-to-DB9 adapter → Cisco console cable (DB9 end) → RJ-45 end into the CONSOLE port.
-
-- In Device Manager → "Ports (COM & LPT)", find the COM number. If it is missing or shows a warning icon, install the adapter driver (common chips: PL2303, FTDI).
-- PuTTY: set Connection type to Serial, enter the COM port and Speed 9600. If the screen stays black, press Enter a few times.
-
-## 13. Scenario: why not connect another unit's switch straight to the core?
-
-**Scenario**: an upstream switch managed by another unit (e.g. a Catalyst 4500) connects first to our own access switch (e.g. a Catalyst 2960), which then connects to our core switch (e.g. a Catalyst 3750). Segments are separated by VLAN, one VLAN per subnet.
-
-**Q: Why not connect it directly to the core? A colleague says it is to keep the two sides' routing from getting mixed up. Is that right?**
+**Q: Why not connect it directly to the core? A common explanation is that it keeps the two sides' routing from getting mixed up. Is that right?**
 
 A: This design is reasonable. The upstream switch belongs to someone else, so putting our own switch in between creates a demarcation point that keeps their equipment from directly affecting our core. Routing is only part of the story; the layer 2 risks deserve more attention:
 
@@ -149,11 +138,11 @@ A: This design is reasonable. The upstream switch belongs to someone else, so pu
 - **STP**: if their bridge priority is better, they can become Root Bridge and change forwarding paths across our network.
 - **Routing**: if both sides are layer 3 and run OSPF/EIGRP, they may learn each other's routes, letting wrong routes or default routes leak in.
 
-**Blind spot**: the 2960 is a layer 2 device, so routing protocol packets pass straight through it. If the upstream switch and our core sit in the same VLAN and both run dynamic routing, they will still form an adjacency through the 2960. Whether the demarcation switch actually protects anything depends on its configuration:
+**Blind spot**: if the demarcation switch is a layer 2 device, routing protocol packets pass straight through it. If the upstream switch and our core sit in the same VLAN and both run dynamic routing, they will still form an adjacency through it. Whether the demarcation switch actually protects anything depends on its configuration:
 
-- Set BPDU Filter or Root Guard on the demarcation switch's upstream-facing port to block their STP.
-- Set VTP on the demarcation switch to transparent so it does not follow their changes.
-- On the core, use static routes towards that side, or make the interface a passive-interface so no dynamic routes are exchanged.
+- **STP**: set Root Guard on the demarcation switch's upstream-facing port. If the other side tries to take over as Root Bridge, the port is blocked for the time being while STP keeps running. Do not set BPDU Filter on links between switches: it effectively turns STP off on that link, and with a redundant path you get a loop and a broadcast storm.
+- **VTP**: transparent mode on the demarcation switch only protects that switch. It still forwards VTP advertisements (VTPv2 regardless of domain name, VTPv1 when the domain name matches), so the core can still be overwritten. Set the core to transparent or off as well, configure a VTP password, or move to VTPv3.
+- **Routing**: on the core, use static routes towards that side, or make the interface a passive-interface so no dynamic routes are exchanged.
 
 If none of this is configured, the switch in the middle only adds a single point of failure without real protection.
 
@@ -166,7 +155,7 @@ Commands to verify:
 | `show interfaces trunk` | Is the upstream-facing port a trunk, and which VLANs does it carry? | Demarcation switch |
 | `show vtp status` | VTP mode and domain name | Both demarcation and core |
 | `show spanning-tree` | Who is Root Bridge? | Demarcation switch |
-| `show running-config interface Gi0/x` | Does the port have BPDU Filter / Root Guard? | Demarcation switch (replace Gi0/x with the upstream port) |
+| `show running-config interface Gi0/x` | Does the port have Root Guard, and no BPDU Filter set by mistake? | Demarcation switch (replace Gi0/x with the upstream port) |
 | `show ip route` | Any routes learned from upstream? | Core |
 | `show ip ospf neighbor` | Is the upstream switch a routing neighbor? | Core (`show ip eigrp neighbors` for EIGRP) |
 
@@ -178,7 +167,7 @@ Commands to verify:
 | Back up every `running-config`; running differing from startup means unsaved changes | A.8.9 Configuration management, A.8.13 Information backup | Is there a configuration baseline with regular backups? Are changes saved and recorded? |
 | Inventory uses only `show`; changes are scheduled out of hours | A.8.32 Change management | Are configuration changes requested, approved, tested and recorded? |
 | `show logging` for link drops | A.8.15 Logging | Are device logs collected centrally? How long are they kept? |
-| The 2950 is end-of-life with no security updates | A.8.8 Management of technical vulnerabilities | Is there a list of EoL devices with a replacement plan or a risk acceptance record? |
+| Old models that are end-of-life with no security updates | A.8.8 Management of technical vulnerabilities | Is there a list of EoL devices with a replacement plan or a risk acceptance record? |
 | Password recovery only needs physical console access | A.7.2 Physical entry | Is access to the server room and racks controlled and logged? |
 | VTP / STP / routing risks at the boundary with another unit | A.8.20 Networks security, A.8.22 Segregation of networks | Does the network architecture document show demarcation points and their protective settings? |
 | Passwords are typed at run time, not stored in code | A.5.17 Authentication information | Are there plaintext passwords in scripts or config files? |

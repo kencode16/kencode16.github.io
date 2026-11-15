@@ -4,7 +4,7 @@
 type Certification = {
   name: { zh: string; en: string };
   issuer: { zh: string; en: string };
-  date: string;
+  date?: string; // 準備中的證照可以不填日期
   note?: { zh: string; en: string };
   credentials?: { label: { zh: string; en: string }; value: string }[];
   verifyUrl?: string;
@@ -63,14 +63,9 @@ export const profile = {
       status: 'earned',
     },
     {
-      name: { zh: 'Microsoft 認證：Azure AI 入門（AI-900）', en: 'Microsoft Certified: Azure AI Fundamentals (AI-900)' },
-      issuer: { zh: 'Microsoft', en: 'Microsoft' },
-      date: '2026-09',
-      credentials: [
-        { label: certificationNo, value: '178F4E-9D53EB' },
-        { label: credentialId, value: 'BBDFA9113A8032D4' },
-      ],
-      status: 'earned',
+      name: { zh: 'CompTIA Security+（SY0-701）', en: 'CompTIA Security+ (SY0-701)' },
+      issuer: { zh: 'CompTIA', en: 'CompTIA' },
+      status: 'inProgress',
     },
     {
       name: { zh: 'Microsoft 認證：Azure 基礎（AZ-900）', en: 'Microsoft Certified: Azure Fundamentals (AZ-900)' },
@@ -79,6 +74,16 @@ export const profile = {
       credentials: [
         { label: certificationNo, value: 'FA4482-63C6F7' },
         { label: credentialId, value: 'A9E8A9113D0E9D34' },
+      ],
+      status: 'earned',
+    },
+    {
+      name: { zh: 'Microsoft 認證：Azure AI 入門（AI-900）', en: 'Microsoft Certified: Azure AI Fundamentals (AI-900)' },
+      issuer: { zh: 'Microsoft', en: 'Microsoft' },
+      date: '2026-09',
+      credentials: [
+        { label: certificationNo, value: '178F4E-9D53EB' },
+        { label: credentialId, value: 'BBDFA9113A8032D4' },
       ],
       status: 'earned',
     },
@@ -144,7 +149,7 @@ export const profile = {
     },
   ],
   contact: {
-    email: '',
+    email: 'kencareful@gmail.com',
     github: 'https://github.com/kencode16',
     linkedin: '',
   },

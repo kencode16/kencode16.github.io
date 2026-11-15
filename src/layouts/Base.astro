@@ -26,6 +26,13 @@ const ogImage = await getImage({ src: portrait, width: 600, format: 'jpg' });
 <html lang={htmlLang[lang]}>
   <head>
     <meta charset="utf-8" />
+    {/* 內容安全政策（CSP）：只允許載入本站自己的圖片與樣式，不執行任何 script、不送出表單。
+        GitHub Pages 無法設定 HTTP 標頭，所以用 meta 方式；frame-ancestors 在 meta 中無效，屬已知限制。 */}
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -60,7 +67,9 @@ const ogImage = await getImage({ src: portrait, width: 600, format: 'jpg' });
     </main>
     <footer class="site-footer">
       <div class="container">
-        <p>© {new Date().getFullYear()} {name} · {t.footer}</p>
+        <p>
+          © {new Date().getFullYear()} {name} · {t.footer} · <a href={localize(lang, '/privacy/')}>{t.privacy}</a>
+        </p>
       </div>
     </footer>
   </body>

@@ -31,6 +31,7 @@ export const ui = {
     updated: '更新',
     relatedControls: '相關控制措施',
     footer: '以 Astro 建置，部署於 GitHub Pages。',
+    privacy: '隱私聲明',
   },
   en: {
     nav: { about: 'About', skills: 'Skills', notes: 'Notes', contact: 'Contact' },
@@ -59,6 +60,7 @@ export const ui = {
     updated: 'Updated',
     relatedControls: 'Related controls',
     footer: 'Built with Astro, hosted on GitHub Pages.',
+    privacy: 'Privacy',
   },
 } as const;
 

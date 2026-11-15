@@ -48,7 +48,13 @@ const { contact } = profile;
               <h3>{cert.name[lang]}</h3>
               <span class:list={['badge', cert.status]}>{t.certStatus[cert.status]}</span>
               <p>
-                {cert.issuer[lang]} · <time datetime={cert.date}>{cert.date}</time>
+                {cert.issuer[lang]}
+                {cert.date && (
+                  <>
+                    {' · '}
+                    <time datetime={cert.date}>{cert.date}</time>
+                  </>
+                )}
               </p>
               {cert.note && <p>{cert.note[lang]}</p>}
               {cert.credentials && (
