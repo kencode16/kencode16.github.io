@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<!-- 只允許載入本站自己的檔案；connect-src 不含任何外部網址，確保 PDF 與密碼不可能被傳送出去。
+     'wasm-unsafe-eval' 只用於 pdf.js 內建的 JPEG2000／JBIG2 影像解碼器。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob: data:; img-src 'self' blob: data:; style-src 'self'; font-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 工具｜開啟加密 PDF 並匯出</title>
+<meta name="description" content="在瀏覽器裡開啟有密碼的 PDF，匯出成 PDF 或 Word，並可選擇是否重新加密。檔案不會上傳。">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/cfb.min.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>PDF 工具</h1>
+    <p class="lead">開啟有密碼的 PDF，匯出成 PDF 或 Word，可選擇是否重新加密。</p>
+    <p class="privacy">🔒 全部在你的瀏覽器裡處理，PDF 與密碼<strong>不會上傳</strong>到任何伺服器。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript><p class="msg error">這個工具需要開啟 JavaScript 才能使用。</p></noscript>
+
+  <!-- 步驟 1：選擇檔案 -->
+  <section id="step-file" class="card">
+    <h2><span class="num">1</span>選擇 PDF 檔</h2>
+    <label id="drop" class="drop" for="file">
+      <input id="file" type="file" accept="application/pdf,.pdf">
+      <span class="drop-main">點這裡選擇檔案</span>
+      <span class="drop-sub">或把 PDF 拖曳到這裡</span>
+    </label>
+    <p id="file-msg" class="msg" hidden></p>
+  </section>
+
+  <!-- 步驟 2：輸入密碼 -->
+  <section id="step-password" class="card" hidden>
+    <h2><span class="num">2</span>輸入開啟密碼</h2>
+    <p class="hint">這份 PDF 有加密，請輸入你的開啟密碼。</p>
+    <form id="pw-form" class="row">
+      <input id="pw" type="password" autocomplete="off" spellcheck="false" placeholder="PDF 密碼" aria-label="PDF 密碼">
+      <button type="button" class="ghost" id="pw-toggle" aria-pressed="false">顯示</button>
+      <button type="submit" class="primary">開啟</button>
+    </form>
+    <p id="pw-msg" class="msg" hidden></p>
+  </section>
+
+  <!-- 步驟 3：預覽與匯出 -->
+  <section id="step-export" class="card" hidden>
+    <div class="file-bar">
+      <div>
+        <h2><span class="num">3</span>匯出</h2>
+        <p id="file-info" class="hint"></p>
+      </div>
+      <button type="button" class="ghost" id="close-file">關閉檔案</button>
+    </div>
+
+    <fieldset>
+      <legend>匯出格式</legend>
+      <label class="opt"><input type="radio" name="format" value="pdf" checked>
+        <span><b>PDF</b><small>保留原本內容與版面，可以去掉密碼或換一組新密碼。</small></span></label>
+      <label class="opt"><input type="radio" name="format" value="word-text">
+        <span><b>Word（可編輯文字）</b><small>抓出文字放進 Word，可以修改；表格、圖片和複雜排版不會保留。</small></span></label>
+      <label class="opt"><input type="radio" name="format" value="word-image">
+        <span><b>Word（版面一致）</b><small>每一頁轉成圖片放進 Word，看起來跟 PDF 一樣，但文字不能編輯。</small></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>頁面範圍</legend>
+      <div class="row wrap-row">
+        <label class="inline"><input type="radio" name="range" value="all" checked> 全部頁面</label>
+        <label class="inline"><input type="radio" name="range" value="custom"> 指定頁面</label>
+        <input id="range-input" type="text" inputmode="numeric" placeholder="例如 1-3, 5" disabled aria-label="指定頁面">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>匯出的檔案要加密嗎？</legend>
+      <div class="row wrap-row">
+        <label class="inline"><input type="radio" name="encrypt" value="no" checked> 不加密</label>
+        <label class="inline"><input type="radio" name="encrypt" value="yes"> 加上開啟密碼</label>
+      </div>
+      <div id="enc-options" hidden>
+        <div class="grid2">
+          <label class="field">新密碼<input id="new-pw" type="password" autocomplete="new-password" spellcheck="false"></label>
+          <label class="field">再輸入一次<input id="new-pw2" type="password" autocomplete="new-password" spellcheck="false"></label>
+        </div>
+        <label class="inline"><input type="checkbox" id="same-pw"> 使用和原本相同的密碼</label>
+        <div id="pdf-perms">
+          <p class="hint">開啟 PDF 之後允許：</p>
+          <div class="row wrap-row">
+            <label class="inline"><input type="checkbox" id="perm-print" checked> 列印</label>
+            <label class="inline"><input type="checkbox" id="perm-copy" checked> 複製文字</label>
+            <label class="inline"><input type="checkbox" id="perm-edit" checked> 修改內容</label>
+          </div>
+        </div>
+        <p id="word-enc-note" class="hint" hidden>Word 檔會加上 Word 原生的開啟密碼（AES-256），用 Word 開啟時會要求輸入密碼。</p>
+      </div>
+    </fieldset>
+
+    <div class="row export-row">
+      <label class="field grow">檔名<input id="out-name" type="text" spellcheck="false"></label>
+      <button type="button" class="primary big" id="export">匯出並下載</button>
+    </div>
+    <div id="progress" class="progress" hidden><div class="bar"><span id="progress-bar"></span></div><p id="progress-text" class="hint"></p></div>
+    <p id="export-msg" class="msg" hidden></p>
+
+    <h3 class="preview-title">預覽</h3>
+    <div id="pages" class="pages" aria-live="polite"></div>
+  </section>
+
+  <section class="card notes">
+    <h2>使用說明</h2>
+    <ul>
+      <li>必須知道 PDF 的<strong>開啟密碼</strong>才能使用；這個工具不能破解密碼。</li>
+      <li>「Word（可編輯文字）」適合一般文字型 PDF。<strong>掃描</strong>出來的 PDF 其實是圖片，抓不到文字，請改用「Word（版面一致）」。</li>
+      <li>匯出的 PDF 使用 AES-256 加密，Adobe Acrobat、macOS 預覽程式、iPhone、Chrome、Edge 都能開啟。</li>
+      <li>如果有勾掉「列印／複製／修改」，對方可以開啟檔案，但支援權限設定的閱讀器會限制這些動作。</li>
+      <li>檔案太大（數百頁）時，「版面一致」模式會比較久，也比較耗記憶體，可以先用「指定頁面」分段匯出。</li>
+    </ul>
+    <p class="hint"><a href="/">← 回到網站首頁</a> · 使用的開源元件：pdf.js（Apache-2.0）、pdf-lib（MIT）、docx（MIT）、cfb（Apache-2.0）。</p>
+  </section>
+</main>
+</body>
+</html>
